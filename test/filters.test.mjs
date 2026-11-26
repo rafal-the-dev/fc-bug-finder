@@ -1,0 +1,13 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { isBug, repoMatches, config } from '../src/index.mjs';
+const issue = { state: 'open', labels: [{name:'type: bug'}], assignees: [] };
+test('accepts open unassigned bugs without confirmation', () => assert.equal(isBug(issue), true));
+test('rejects closed issues', () => assert.equal(isBug({...issue,state:'closed'}),false));
+test('rejects pull requests', () => assert.equal(isBug({...issue,pull_request:{}}),false));
+test('rejects assigned issues', () => assert.equal(isBug({...issue,assignees:[{login:'dev'}]}),false));
+test('rejects duplicates', () => assert.equal(isBug({...issue,labels:['bug','duplicate']}),false));
+test('rejects features', () => assert.equal(isBug({...issue,labels:['enhancement']}),false));
+test('optional confirmation filter', () => {const cfg={...config,onlyConfirmed:true}; assert.equal(isBug(issue,cfg),false); assert.equal(isBug({...issue,labels:['bug','confirmed']},cfg),true); assert.equal(isBug({...issue,labels:['bug','not confirmed']},cfg),false);});
+test('matches npm repository formats', () => {for(const url of ['git+https://github.com/owner/repo.git','github:owner/repo','git@github.com:owner/repo.git']) assert.equal(repoMatches({url},'owner/repo'),true);});
+test('rejects unrelated repositories and spoofed hosts', () => {assert.equal(repoMatches('https://github.com/owner/other','owner/repo'),false);assert.equal(repoMatches('https://fakegithub.com/owner/repo','owner/repo'),false);});

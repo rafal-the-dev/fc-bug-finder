@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.*
+!.env.example
+bugs-report.json
+coverage/
+.DS_Store
